@@ -7,7 +7,12 @@ series, chemical modifications, non-natural amino acids and annotation of
 experimental spectra (`.mzML`, `.mzXML` and Thermo `.raw`), with light/dark
 themes and an interface in Portuguese, English and Spanish.
 
-License: [GPL-3.0](LICENSE).
+License: [GPL-3.0](LICENSE). The Windows package also ships
+[ThermoRawFileParser](https://github.com/compomics/ThermoRawFileParser)
+(Apache-2.0) as a separate program, which uses Thermo's RawFileReader under
+Thermo's own license (accepted by the user on first start).
+RawFileReader reading tool. Copyright © 2016 by Thermo Fisher Scientific, Inc.
+All rights reserved.
 
 ---
 
@@ -29,7 +34,7 @@ one for your case:
 No Python or any other installation is needed.
 
 1. On the project's GitHub page, open **Releases** (on the right) and download
-   `PeptMass-<version>-Windows.zip` (about 230 MB).
+   `PeptMass-<version>-Windows.zip` (about 240 MB).
 2. Right-click the `.zip` → **Extract All…** and choose a folder (for example,
    `Documents\PeptMass`). Do not run the program from inside the `.zip`:
    extract it first.
@@ -48,19 +53,23 @@ it. To take the program to another computer, copy the entire `PeptMass`
 folder. To create a desktop shortcut, right-click `PeptMass.exe` → **Show more
 options** → **Send to** → **Desktop (create shortcut)**.
 
-**Opening Thermo `.raw` files.** The program does not ship the `.raw` reader
-(ThermoRawFileParser), because the license of Thermo's library does not allow
-distributing it together with PeptMass. To install it, once:
+**Opening Thermo `.raw` files.** The `.zip` includes the `.raw` reader
+([ThermoRawFileParser](https://github.com/compomics/ThermoRawFileParser) 1.4.5,
+in the `PeptMass\ThermoRawFileParser` folder), a separate open-source program
+that PeptMass calls to convert `.raw` to mzML. It uses Thermo's RawFileReader
+library, so it is enabled only after you accept Thermo's license:
 
-1. Open the **Experimental data** screen.
-2. Click **Install .raw reader** (internet required).
-3. Read the Thermo license that appears and click **Accept and install**.
+1. The first time PeptMass opens on a computer, a window shows the Thermo
+   license. Click **Accept** to enable the reader. By accepting, you agree not
+   to redistribute the RawFileReader library.
+2. If you click **Decline**, PeptMass works normally, but does not open `.raw`
+   files. You can accept later: on the **Experimental data** screen, click
+   **Enable .raw reader** and then **Accept and enable**.
 
-PeptMass downloads the official
-[ThermoRawFileParser](https://github.com/compomics/ThermoRawFileParser) release,
-checks that the file is the original one (SHA-256) and installs it only if you
-accept. If you decline, nothing is left on the computer. `.mzML` and `.mzXML`
-files open without the reader.
+No internet is needed. The acceptance is stored in
+`~/.peptmass/thermo_license_accepted.txt`. `.mzML` and `.mzXML` files open
+without the reader. **Help → About PeptMass** shows the version, the license and
+the Thermo notice.
 
 **Where the data lives.** Saved peptides and your registered amino acids and
 modifications are stored in `C:\Users\<your user>\.peptmass\peptmass.db`,
@@ -236,8 +245,10 @@ To open `.raw` when running from Python, install
 the `ThermoRawFileParser/` folder in the project root or in `~/.peptmass/`, or
 point `PEPTMASS_THERMO_PARSER` to it. On Windows the .NET Framework is enough
 (it comes with Windows 10/11); on Linux and macOS `mono` is required. The
-**Install .raw reader** button only appears in the Windows program
-(`run_desktop.py` / `.exe`).
+**Install .raw reader** button only appears in the desktop program
+(`run_desktop.py`): there it downloads the official package, checks its
+SHA-256 and installs it into `~/.peptmass/` after you accept the Thermo
+license.
 
 ---
 
@@ -247,7 +258,7 @@ point `PEPTMASS_THERMO_PARSER` to it. On Windows the .NET Framework is enough
 |---|---|
 | "Windows protected your PC" when opening the `.exe` | **More info** → **Run anyway** (see section 1). |
 | The `.exe` does not open or closes right away | Extract the whole `.zip` first (do not run it from inside the `.zip`) and do not separate `PeptMass.exe` from the `_internal` folder. |
-| "Opening .raw files requires the ThermoRawFileParser reader…" | In the `.exe`: the **Install .raw reader** button on the Experimental data screen. From Python: see section 3. Or convert the `.raw` to mzML (msconvert or ThermoRawFileParser). |
+| "Opening .raw files requires the ThermoRawFileParser reader…" | In the `.exe`: accept the Thermo license with the **Enable .raw reader** button on the Experimental data screen. From Python: see section 3. Or convert the `.raw` to mzML (msconvert or ThermoRawFileParser). |
 | Downloading the `.raw` reader fails | Internet access to GitHub is required. On restricted networks, try another network or ask for `github.com` to be allowed. |
 | "… above this server's upload limit" | Raise `PEPTMASS_MAX_UPLOAD_MB` (section 2.5) and start again with `docker compose up -d`. |
 | A large `.raw` in profile mode fails in Docker | Raise `MEM_LIMIT` (for example, `4g`). |
@@ -287,7 +298,7 @@ peptmass/
   infra/            external access
     database.py         local SQLite
     spectra_io.py       mzML, mzXML, .raw and centroiding
-    raw_reader.py       user-driven install of the .raw reader (Windows program)
+    raw_reader.py       Thermo license acceptance for the .raw reader (bundled or downloaded)
     pubchem.py          PubChem (PUG REST)
     exporters.py        CSV, XLSX, PDF, TXT, FASTA, Skyline
   web/              Flask
@@ -296,7 +307,7 @@ peptmass/
     templates/  static/  locales/
   desktop/          window of the executable
     app.py              internal server + web interface in a QWebEngineView
-packaging/          PyInstaller (peptmass.spec, build.bat, build.sh)
+packaging/          PyInstaller (peptmass.spec, build.bat, build.sh, fetch_thermo.py)
 tests/              test_science.py (scientific suite), test_web.py (web suite)
 scripts/            Windows desktop shortcuts; table2_decoys.py (Table 2 of the article)
 requirements/       desktop.txt, web.txt, build.txt
@@ -415,18 +426,17 @@ spectrum from a data file:
      from the isotope cluster spacing (deconvolution).
 
 Reading uses `pyteomics`, `psims` and `lxml` (already in `requirements/`).
-`.raw` files are converted to mzML by **ThermoRawFileParser** 1.4.5. The
-container already includes it (official Bioconda image). The Windows program
-does **not**, because the license of Thermo's library (RawFileReader)
-restricts distributing it together with GPL software: users obtain it
-themselves with the **Install .raw reader** button, which downloads the
-official package
+`.raw` files are converted to mzML by **ThermoRawFileParser** 1.4.5
 ([github.com/compomics/ThermoRawFileParser](https://github.com/compomics/ThermoRawFileParser)),
-checks its SHA-256, shows the Thermo license and installs it (into
-`~/.peptmass/ThermoRawFileParser/`) only if the user accepts. PeptMass looks
-for the converter, in this order, in `PEPTMASS_THERMO_PARSER`, in a
-`ThermoRawFileParser/` folder next to `PeptMass.exe`, in the project root, in
-`~/.peptmass/` and on the `PATH`. The converted mzML is kept in the upload
+a separate program that PeptMass runs from the command line; PeptMass does not
+link to Thermo's RawFileReader library. The container already includes it
+(official Bioconda image). The Windows `.zip` ships it in a
+`ThermoRawFileParser/` folder next to `PeptMass.exe`, enabled only after the
+user accepts the Thermo license (on first start, or with the **Enable .raw
+reader** button). PeptMass looks for the converter, in this order, in
+`PEPTMASS_THERMO_PARSER`, in a `ThermoRawFileParser/` folder next to
+`PeptMass.exe` (after acceptance), in the project root, in `~/.peptmass/` and
+on the `PATH`. The converted mzML is kept in the upload
 folder and deleted when the file is closed.
 
 The example file `peptmass/web/static/exemplos/exemplo_PEPTIDE.mzML` is
@@ -550,7 +560,7 @@ Details:
 - The `.spec` bundles the screens, translations and static files of
   `peptmass/web`, the embedded browser (PyQt6-WebEngine) and the `reportlab`
   data; it leaves out Qt's QML modules and the browser developer tools. The
-  Windows package is ~515 MB (~230 MB zipped).
+  Windows package is ~555 MB (~240 MB zipped).
 - **Icon:** `packaging/peptmass.ico` (the mascot); on macOS, `peptmass.icns` in
   the project root, if present.
 - The local database stays in `~/.peptmass/peptmass.db`, created at runtime;
@@ -560,8 +570,12 @@ Details:
 - **Distribution**: in onedir mode, the result is the `dist/PeptMass/` folder
   (executable + `_internal/`). To take it to another computer, **copy/zip the
   whole folder**; `PeptMass.exe` alone does not run. No Python is needed on the
-  target. ThermoRawFileParser is not bundled; users install it with the button
-  on the Experimental data screen (see Tab 3).
+  target.
+- **.raw reader:** after PyInstaller, `python packaging/fetch_thermo.py
+  dist/PeptMass` downloads the official ThermoRawFileParser 1.4.5, checks its
+  SHA-256 and puts it in `dist/PeptMass/ThermoRawFileParser/` (the release
+  workflow and `build.bat` do this). The program asks for the Thermo license on
+  first start.
 
 ## Advanced features
 

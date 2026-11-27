@@ -83,7 +83,7 @@ def _require_desktop():
 def raw_reader_status():
     available = bool(spectra_io.find_thermo_parser())
     return ok(available=available, installable=_desktop() and not available,
-              version=raw_reader.VERSION)
+              bundled=bool(raw_reader.bundled_dir()), version=raw_reader.VERSION)
 
 
 @bp.post("/api/raw-reader/download")

@@ -99,8 +99,9 @@
   }
 
   /* ---------------------------------------------- leitor de .raw (executavel) */
-  /* O executavel nao traz o ThermoRawFileParser (licenca da Thermo). Aqui o
-     usuario o baixa do repositorio oficial, le a licenca e so entao instala. */
+  /* Sem o leitor ativo, o usuario o baixa do repositorio oficial, le a licenca
+     e so entao instala. Se ele veio embutido no executavel, nada e baixado: o
+     botao so mostra a licenca da Thermo e, com o aceite, o ativa. */
   var reader = $("ms-leitor"), readerState = $("ms-leitor-estado"), readerDlg = $("dlg-leitor");
   function readerMsg(text, kind) {
     readerState.hidden = !text;
@@ -109,12 +110,19 @@
   function checkReader() {
     PM.api("/api/raw-reader").then(function (res) {
       reader.hidden = !(res.ok && res.installable);
+      if (res.ok && res.bundled) {
+        $("ms-leitor-texto").textContent = T("ms.reader.missing_bundled");
+        $("ms-leitor-rotulo").textContent = T("ms.reader.enable");
+        $("leitor-intro").textContent = T("ms.reader.license_intro_bundled");
+        $("leitor-aceitar").textContent = T("ms.reader.accept_enable");
+        reader.dataset.bundled = "1";
+      }
     });
   }
   $("ms-leitor-instalar").addEventListener("click", function () {
     var btn = this;
     btn.disabled = true;
-    readerMsg(T("ms.reader.downloading"));
+    if (!reader.dataset.bundled) readerMsg(T("ms.reader.downloading"));
     PM.api("/api/raw-reader/download", { body: {} }).then(function (res) {
       btn.disabled = false;
       if (!res.ok) { readerMsg("✗ " + res.error, "bad"); return; }
@@ -130,12 +138,12 @@
     PM.api("/api/raw-reader/accept", { body: {} }).then(function (res) {
       if (!res.ok) { readerMsg("✗ " + res.error, "bad"); return; }
       reader.hidden = true;
-      readerMsg("✓ " + T("ms.reader.installed"), "ok");
+      readerMsg("✓ " + T(reader.dataset.bundled ? "ms.reader.enabled" : "ms.reader.installed"), "ok");
     });
   });
   function declineReader() {
     PM.api("/api/raw-reader/cancel", { body: {} });
-    readerMsg(T("ms.reader.cancelled"), "warn");
+    readerMsg(T(reader.dataset.bundled ? "ms.reader.declined" : "ms.reader.cancelled"), "warn");
   }
   $("leitor-recusar").addEventListener("click", function () { readerDlg.close(); declineReader(); });
   readerDlg.addEventListener("cancel", declineReader);   // tecla Esc

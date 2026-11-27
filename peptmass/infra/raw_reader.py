@@ -9,6 +9,13 @@ da Thermo que vem no pacote e so entao o instala, em ~/.peptmass.
 Fluxo: download() baixa a versao fixada, confere o SHA-256 e extrai numa
 pasta provisoria, devolvendo os textos das licencas; accept() instala;
 cancel() apaga o que foi baixado.
+
+Conversor embutido: o .zip do Windows pode trazer a pasta ThermoRawFileParser
+ao lado do PeptMass.exe, como programa separado (o PeptMass so o chama por
+linha de comando). Ela so e usada depois que o usuario aceita a licenca da
+Thermo (clausula 3.3), na primeira abertura ou pelo botao da tela Dados
+experimentais; o aceite fica gravado em ~/.peptmass. Nesse caso download()
+so devolve as licencas da pasta embutida e accept() grava o aceite.
 """
 
 from __future__ import annotations
@@ -16,6 +23,7 @@ from __future__ import annotations
 import hashlib
 import io
 import os
+import time
 import shutil
 import sys
 import urllib.error
@@ -44,6 +52,40 @@ def base_dir() -> str:
 def install_dir() -> str:
     """Pasta onde peptmass.infra.spectra_io.find_thermo_parser o procura."""
     return os.path.join(base_dir(), "ThermoRawFileParser")
+
+
+def bundled_dir() -> str | None:
+    """Pasta do conversor embutida no executavel, ao lado do PeptMass.exe."""
+    if not getattr(sys, "frozen", False):
+        return None
+    folder = os.path.join(os.path.dirname(sys.executable), "ThermoRawFileParser")
+    return folder if os.path.exists(os.path.join(folder, "ThermoRawFileParser.exe")) else None
+
+
+def _accept_file() -> str:
+    return os.path.join(base_dir(), "thermo_license_accepted.txt")
+
+
+def bundled_accepted() -> bool:
+    return os.path.exists(_accept_file())
+
+
+def bundled_pending() -> bool:
+    """Ha conversor embutido, mas o usuario ainda nao aceitou a licenca."""
+    return bool(bundled_dir()) and not bundled_accepted()
+
+
+def accept_bundled() -> None:
+    os.makedirs(base_dir(), exist_ok=True)
+    with open(_accept_file(), "w", encoding="utf-8") as f:
+        f.write(f"ThermoRawFileParser {VERSION} / Thermo RawFileReader license "
+                f"accepted {time.strftime('%Y-%m-%d %H:%M:%S')}\n")
+
+
+def licenses(folder: str) -> dict:
+    return {"version": VERSION,
+            "thermo_license": _read_text(folder, "THERMO_LICENSE"),
+            "license": _read_text(folder, "LICENSE")}
 
 
 def _staging_dir() -> str:
@@ -78,7 +120,10 @@ def _read_text(folder: str, name: str) -> str:
 
 
 def download(fetch=_fetch) -> dict:
-    """Baixa e confere o pacote; devolve as licencas para o usuario aceitar."""
+    """Baixa e confere o pacote; devolve as licencas para o usuario aceitar.
+    Com o conversor embutido nada e baixado: so devolve as licencas dele."""
+    if bundled_dir():
+        return dict(licenses(bundled_dir()), bundled=True)
     data = fetch(URL)
     if hashlib.sha256(data).hexdigest() != SHA256:
         raise RawReaderError(_("O arquivo baixado não confere com a versão "
@@ -103,13 +148,15 @@ def download(fetch=_fetch) -> dict:
     if not os.path.exists(os.path.join(staging, "ThermoRawFileParser.exe")):
         shutil.rmtree(staging, ignore_errors=True)
         raise RawReaderError(_("Pacote do leitor de .raw inválido."))
-    return {"version": VERSION,
-            "thermo_license": _read_text(staging, "THERMO_LICENSE"),
-            "license": _read_text(staging, "LICENSE")}
+    return licenses(staging)
 
 
 def accept() -> str:
-    """Instala o que foi baixado (depois que o usuario aceitou a licenca)."""
+    """Instala o que foi baixado (depois que o usuario aceitou a licenca).
+    Com o conversor embutido, so grava o aceite."""
+    if bundled_dir():
+        accept_bundled()
+        return os.path.join(bundled_dir(), "ThermoRawFileParser.exe")
     staging = _staging_dir()
     if not os.path.isdir(staging):
         raise RawReaderError(_("Baixe o leitor de .raw antes de instalar."))

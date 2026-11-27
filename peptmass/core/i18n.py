@@ -432,6 +432,12 @@ _EN = {
         "is not shipped with PeptMass. In the Windows program, use the "
         "\"Install .raw reader\" button on this screen. Alternatively, "
         "convert the .raw file to mzML and open the mzML.",
+    "O leitor de .raw vem com o PeptMass, mas só é ativado depois que você "
+    "aceita a licença da Thermo. Use o botão \"Ativar leitor de .raw\" desta "
+    "tela.":
+        "The .raw reader ships with PeptMass, but it is enabled only after "
+        "you accept Thermo's license. Use the \"Enable .raw reader\" button "
+        "on this screen.",
     "Não foi possível baixar o leitor de .raw: {e}":
         "Could not download the .raw reader: {e}",
     "O download do leitor de .raw veio maior que o esperado.":
@@ -500,6 +506,12 @@ _ES = {
         "viene con PeptMass. En el programa para Windows, use el botón "
         "\"Instalar lector de .raw\" de esta pantalla. Otra opción: "
         "convierta el .raw a mzML y abra el mzML.",
+    "O leitor de .raw vem com o PeptMass, mas só é ativado depois que você "
+    "aceita a licença da Thermo. Use o botão \"Ativar leitor de .raw\" desta "
+    "tela.":
+        "El lector de .raw viene con PeptMass, pero solo se activa después "
+        "de que usted acepte la licencia de Thermo. Use el botón \"Activar "
+        "lector de .raw\" de esta pantalla.",
     "Não foi possível baixar o leitor de .raw: {e}":
         "No se pudo descargar el lector de .raw: {e}",
     "O download do leitor de .raw veio maior que o esperado.":

@@ -35,9 +35,10 @@ ROOT = os.path.dirname(SPECPATH)  # SPECPATH: pasta deste .spec (PyInstaller)
 #   - pyteomics/psims: leitura de mzML/mzXML
 # PyQt6, PyQt6-WebEngine e openpyxl sao tratados pelos hooks do PyInstaller.
 #
-# O ThermoRawFileParser NAO vai no pacote: a licenca da biblioteca da Thermo
-# restringe distribui-la junto com software GPL. Se a pessoa o instalar, o
-# PeptMass o encontra (PEPTMASS_THERMO_PARSER, PATH) e abre .raw.
+# O ThermoRawFileParser nao passa pelo PyInstaller: packaging/fetch_thermo.py
+# o coloca depois em dist/PeptMass/ThermoRawFileParser, como programa separado
+# que o PeptMass so chama por linha de comando. Ele so e usado depois que o
+# usuario aceita a licenca da Thermo, na primeira abertura.
 # ---------------------------------------------------------------------------
 datas = []
 binaries = []

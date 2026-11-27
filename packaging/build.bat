@@ -61,6 +61,13 @@ echo ==^> Empacotando com PyInstaller...
 "%PYTHON%" -m PyInstaller packaging\peptmass.spec --noconfirm --clean
 if errorlevel 1 goto fail
 
+REM Leitor de .raw ao lado do PeptMass.exe (so no onedir): ativado apos o
+REM aceite da licenca da Thermo na primeira abertura.
+if "%ONEFILE%"=="1" goto semleitor
+"%PYTHON%" packaging\fetch_thermo.py dist\PeptMass
+if errorlevel 1 goto fail
+:semleitor
+
 echo.
 echo ==^> Pronto. Artefatos em .\dist\
 dir /b dist

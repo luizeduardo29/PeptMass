@@ -272,21 +272,22 @@ class MzxmlRun(_PyteomicsRun):
 def find_thermo_parser():
     """Localiza o ThermoRawFileParser. Ordem de busca:
     1) variável de ambiente PEPTMASS_THERMO_PARSER (caminho do exe);
-    2) pasta 'ThermoRawFileParser' ao lado do PeptMass.exe, no bundle, na
-       raiz do projeto (execução por código) ou em ~/.peptmass;
+    2) pasta 'ThermoRawFileParser' ao lado do PeptMass.exe, na raiz do
+       projeto (execução por código) ou em ~/.peptmass;
     3) no PATH (ThermoRawFileParser.exe / ThermoRawFileParser).
-    O conversor não vai no executável: a licença da biblioteca da Thermo
-    restringe distribuí-la junto com software GPL."""
+    No executável o conversor vem ao lado do PeptMass.exe, como programa
+    separado, e só é usado depois que o usuário aceita a licença da Thermo
+    (ver peptmass.infra.raw_reader)."""
+    from peptmass.infra import raw_reader
+
     env = os.environ.get("PEPTMASS_THERMO_PARSER")
     if env and os.path.exists(env):
         return env
     bases = []
-    # exe congelado (PyInstaller): ao lado do PeptMass.exe (onde o usuario
-    # coloca a pasta) e os dados do pacote em sys._MEIPASS
-    if getattr(sys, "frozen", False):
+    # exe congelado (PyInstaller): a pasta ao lado do PeptMass.exe so vale
+    # depois do aceite da licenca da Thermo
+    if getattr(sys, "frozen", False) and raw_reader.bundled_accepted():
         bases.append(os.path.dirname(sys.executable))
-        if hasattr(sys, "_MEIPASS"):
-            bases.append(sys._MEIPASS)
     bases.append(_PROJECT_ROOT)
     bases.append(os.path.join(os.path.expanduser("~"), ".peptmass"))
     for base in bases:
@@ -307,6 +308,12 @@ def thermo_raw_to_mzml(raw_path, out_dir=None, no_peak_picking=False):
     exe = find_thermo_parser()
     if not exe:
         from peptmass.core.i18n import t as _
+        from peptmass.infra import raw_reader
+        if raw_reader.bundled_pending():
+            raise SpectraIOError(_(
+                "O leitor de .raw vem com o PeptMass, mas só é ativado depois que você "
+                "aceita a licença da Thermo. Use o botão \"Ativar leitor de .raw\" desta "
+                "tela."))
         raise SpectraIOError(_(
             "Para abrir .raw é preciso o leitor ThermoRawFileParser, que não vem "
             "com o PeptMass. No programa para Windows, use o botão \"Instalar "

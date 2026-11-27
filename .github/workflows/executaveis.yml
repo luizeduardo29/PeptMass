@@ -49,6 +49,11 @@ jobs:
       - name: PyInstaller
         run: python -m PyInstaller packaging/peptmass.spec --noconfirm --clean
 
+      # Conversor de .raw ao lado do PeptMass.exe, como programa separado;
+      # so e usado depois que o usuario aceita a licenca da Thermo.
+      - name: Leitor de .raw (ThermoRawFileParser)
+        run: python packaging/fetch_thermo.py dist/PeptMass
+
       - name: Nome da versao
         id: versao
         shell: bash
